@@ -84,3 +84,9 @@ Per case id, artifacts are saved under `outputs/<case_id>/`:
 - Existing `scripts/run_case.py` is kept as legacy prototype.
 - `.xls` parsing requires `xlrd`.
 - Export fails if reconciliation checks fail.
+
+## Showcase
+- End-to-end case workflow: upload → analyze → approve → export.
+- Deterministic modeling with method selection (`DCF`, `Trading Comps`, `Transaction Comps`, `LBO`).
+- Evidence-tagged narrative writing with strict DOCX template replacement.
+- Full artifact trail (JSON + logs) for transparency and grading.
