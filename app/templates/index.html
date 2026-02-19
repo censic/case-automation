@@ -1,0 +1,133 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case Automation MVP</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --ink: #0f172a;
+      --muted: #475569;
+      --panel: #ffffff;
+      --line: #dbe2ea;
+      --brand: #0f6cbd;
+      --brand-2: #155e75;
+      --shadow: 0 16px 40px rgba(2, 32, 71, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 85% 10%, #d9eefc 0%, transparent 38%), radial-gradient(circle at 12% 85%, #d8f0e9 0%, transparent 32%), var(--bg);
+      min-height: 100vh;
+    }
+    .shell { max-width: 980px; margin: 36px auto; padding: 0 18px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+    .hero { padding: 24px; background: linear-gradient(130deg, #eef6ff, #edfdf7); border-bottom: 1px solid var(--line); }
+    .hero h1 { margin: 0 0 8px; }
+    .hero p { margin: 0; color: var(--muted); }
+    form { padding: 20px 24px; display: grid; gap: 12px; }
+    .field { padding: 12px; border: 1px dashed #b7c4d3; border-radius: 10px; background: #fbfdff; }
+    .field small { color: var(--muted); display: block; margin-top: 4px; }
+    label { font-weight: 600; display: block; margin-bottom: 6px; }
+    input[type="file"] { width: 100%; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    button { border: 0; border-radius: 10px; padding: 11px 16px; color: #fff; font-weight: 600; background: linear-gradient(120deg, var(--brand), var(--brand-2)); cursor: pointer; }
+    .status { font-size: 13px; color: var(--muted); }
+    .output { margin-top: 12px; padding: 16px 22px 22px; border-top: 1px solid var(--line); background: #fafcff; }
+    pre { margin: 0; border-radius: 10px; padding: 14px; background: #0f172a; color: #e2e8f0; font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; overflow: auto; max-height: 300px; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card">
+      <header class="hero">
+        <h1>Harvard Case Automation</h1>
+        <p>Upload case files and optional exemplar references for writing/model style guidance.</p>
+      </header>
+
+      <form id="uploadForm">
+        <div class="field">
+          <label>Case PDF (Required)</label>
+          <input type="file" name="case_pdf" accept=".pdf" required>
+        </div>
+
+        <div class="field">
+          <label>Case Excel (Required: .xlsx/.xls/.xlsm)</label>
+          <input type="file" name="case_excel" accept=".xlsx,.xls,.xlsm" required>
+        </div>
+
+        <div class="field">
+          <label>Word Template (Optional .docx)</label>
+          <input type="file" name="word_template" accept=".docx">
+        </div>
+
+        <div class="field">
+          <label>Reference Good Case Writeup (Optional .docx)</label>
+          <input type="file" name="reference_docx" accept=".docx">
+          <small>Used to infer writing cadence and section style.</small>
+        </div>
+
+        <div class="field">
+          <label>Reference Good Case PDF (Optional .pdf)</label>
+          <input type="file" name="reference_pdf" accept=".pdf">
+          <small>Used for high-level formatting/tone cues.</small>
+        </div>
+
+        <div class="field">
+          <label>Reference Good Case Model (Optional .xlsx/.xls/.xlsm)</label>
+          <input type="file" name="reference_xlsx" accept=".xlsx,.xls,.xlsm">
+          <small>Used to infer model layout/style preferences.</small>
+        </div>
+
+        <div class="actions">
+          <button id="submitBtn" type="submit">Create Case</button>
+          <span id="status" class="status">Ready</span>
+        </div>
+      </form>
+
+      <section class="output">
+        <pre id="out">{}</pre>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const out = document.getElementById("out");
+    const statusEl = document.getElementById("status");
+    const submitBtn = document.getElementById("submitBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      statusEl.textContent = "Uploading...";
+      const fd = new FormData(form);
+      try {
+        const res = await fetch('/cases', { method: 'POST', body: fd });
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+        if (!res.ok) {
+          const detail = data?.detail || {};
+          const msg = typeof detail === "string"
+            ? detail
+            : detail.message || JSON.stringify(detail);
+          statusEl.textContent = `Upload failed: ${msg}`;
+          submitBtn.disabled = false;
+          return;
+        }
+        statusEl.textContent = "Upload complete";
+        if (data.case_id) {
+          window.location.href = `/cases/${data.case_id}/ui`;
+        }
+      } catch (err) {
+        out.textContent = JSON.stringify({ error: String(err) }, null, 2);
+        statusEl.textContent = "Upload failed";
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case {{ case_id }}</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --ink: #0f172a;
+      --muted: #475569;
+      --panel: #ffffff;
+      --line: #dbe2ea;
+      --brand: #0f6cbd;
+      --brand-2: #155e75;
+      --ok: #166534;
+      --bad: #b91c1c;
+      --warn: #b45309;
+      --shadow: 0 16px 40px rgba(2, 32, 71, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 85% 10%, #d9eefc 0%, transparent 38%),
+        radial-gradient(circle at 12% 85%, #d8f0e9 0%, transparent 32%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: 1140px;
+      margin: 28px auto;
+      padding: 0 16px 28px;
+      display: grid;
+      gap: 14px;
+    }
+    .top {
+      background: linear-gradient(120deg, #eef6ff, #edfdf7);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .top h2 { margin: 0 0 6px; }
+    .top p { margin: 0; color: var(--muted); }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #bfd5ec;
+      background: #fff;
+      color: #0f4d7f;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .08s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-a { background: linear-gradient(120deg, #0f6cbd, #155e75); }
+    .btn-b { background: linear-gradient(120deg, #0b7a47, #166534); }
+    .btn-c { background: linear-gradient(120deg, #8a3c00, #b45309); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel h3 {
+      margin: 0;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fafcff;
+      font-size: 15px;
+    }
+    .panel .body { padding: 12px 14px; }
+    pre {
+      margin: 0;
+      border-radius: 10px;
+      padding: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 12px;
+      overflow: auto;
+      max-height: 420px;
+    }
+    .notice {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .notice.ok { border-color: #bbf7d0; color: var(--ok); background: #f0fdf4; }
+    .notice.bad { border-color: #fecaca; color: var(--bad); background: #fef2f2; }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="top">
+      <div>
+        <h2>Case Workspace</h2>
+        <p><strong>ID:</strong> {{ case_id }}</p>
+      </div>
+      <div>
+        <span class="badge">Status: {{ status }}</span>
+      </div>
+      <div class="actions">
+        <button class="btn-a" id="analyzeBtn">Analyze</button>
+        <button class="btn-b" id="approveBtn">Approve</button>
+        <button class="btn-c" id="exportBtn">Export</button>
+      </div>
+    </section>
+
+    <div id="notice" class="notice">Run Analyze, then Approve, then Export.</div>
+
+    <section class="grid">
+      <article class="panel">
+        <h3>Writer Readiness</h3>
+        <div class="body">
+          <pre id="writerOut">{}</pre>
+        </div>
+      </article>
+      <article class="panel">
+        <h3>Method Inclusion</h3>
+        <div class="body">
+          <pre id="methodOut">{}</pre>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <h3>Review Payload</h3>
+        <div class="body">
+          <pre id="reviewOut">{{ review | tojson(indent=2) if review else '{}' }}</pre>
+        </div>
+      </article>
+      <article class="panel">
+        <h3>Artifacts / Export Result</h3>
+        <div class="body">
+          <pre id="artifactOut">{{ artifacts | tojson(indent=2) if artifacts else '{}' }}</pre>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const caseId = "{{ case_id }}";
+    const reviewOut = document.getElementById('reviewOut');
+    const artifactOut = document.getElementById('artifactOut');
+    const writerOut = document.getElementById('writerOut');
+    const methodOut = document.getElementById('methodOut');
+    const notice = document.getElementById('notice');
+
+    function setNotice(message, type = '') {
+      notice.textContent = message;
+      notice.className = `notice ${type}`.trim();
+    }
+
+    async function parseResponse(res) {
+      const data = await res.json().catch(() => ({ error: 'Invalid JSON response' }));
+      if (!res.ok) {
+        const detail = data.detail || data;
+        if (typeof detail === 'string') throw new Error(detail);
+        if (detail.message) {
+          throw new Error(`${detail.message}${detail.code ? ` [${detail.code}]` : ''}`);
+        }
+        throw new Error(JSON.stringify(detail));
+      }
+      return data;
+    }
+
+    function refreshDiagnostics(data) {
+      const readiness = data?.writer_readiness || {};
+      const methods = (data?.suggested_methods || []).map(m => ({
+        method: m.name,
+        include_in_report: m.include_in_report,
+        relevance_reason: m.relevance_reason,
+        evidence_refs: m.evidence_refs,
+      }));
+      writerOut.textContent = JSON.stringify(readiness, null, 2);
+      methodOut.textContent = JSON.stringify(methods, null, 2);
+    }
+
+    async function loadReadiness() {
+      try {
+        const data = await parseResponse(await fetch(`/cases/${caseId}/debug/writer-readiness`));
+        writerOut.textContent = JSON.stringify(data, null, 2);
+      } catch {}
+    }
+
+    document.getElementById('analyzeBtn').onclick = async () => {
+      setNotice('Analyzing case...', '');
+      try {
+        const data = await parseResponse(await fetch(`/cases/${caseId}/analyze`, { method: 'POST' }));
+        reviewOut.textContent = JSON.stringify(data, null, 2);
+        refreshDiagnostics(data);
+        await loadReadiness();
+        setNotice('Analyze complete.', 'ok');
+      } catch (err) {
+        setNotice(`Analyze failed: ${err.message}`, 'bad');
+      }
+    };
+
+    document.getElementById('approveBtn').onclick = async () => {
+      let review;
+      try {
+        review = JSON.parse(reviewOut.textContent);
+      } catch {
+        setNotice('Run Analyze first.', 'bad');
+        return;
+      }
+      const methods = (review.suggested_methods || [])
+        .filter(m => m && m.include_in_report !== false)
+        .map(m => m.name);
+      if (!methods.length) {
+        setNotice('No suggested methods found. Re-run Analyze.', 'bad');
+        return;
+      }
+      const body = {
+        selected_methods: methods,
+        assumptions_override: {},
+        notes: 'Approved via UI.'
+      };
+
+      setNotice('Saving approval...', '');
+      try {
+        const data = await parseResponse(await fetch(`/cases/${caseId}/review/approve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }));
+        setNotice(`Approval saved (${data.status}).`, 'ok');
+      } catch (err) {
+        setNotice(`Approval failed: ${err.message}`, 'bad');
+      }
+    };
+
+    document.getElementById('exportBtn').onclick = async () => {
+      setNotice('Exporting workbook and report...', '');
+      try {
+        const data = await parseResponse(await fetch(`/cases/${caseId}/export`, { method: 'POST' }));
+        artifactOut.textContent = JSON.stringify(data, null, 2);
+        setNotice('Export complete. Artifacts generated.', 'ok');
+      } catch (err) {
+        setNotice(`Export failed: ${err.message}`, 'bad');
+      }
+    };
+
+    try {
+      const existing = JSON.parse(reviewOut.textContent);
+      refreshDiagnostics(existing);
+    } catch {}
+    loadReadiness();
+  </script>
+</body>
+</html>
